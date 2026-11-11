@@ -235,3 +235,54 @@ body.bodyview .plusfab{display:none !important;}
 .toast{background:#141b26;border-color:#3a475e;}
 .rulescard .rulecar{display:inline-block;font-style:normal;margin-left:3px;transition:transform .16s;}
 .rulescard.open .rulecar{transform:rotate(180deg);}
+
+/* ---- v65: scoreboard workout screen ---- */
+#wkBody .ex.v65 .ex-last,#wkBody .ex.v65 .chase,#wkBody .ex.v65 .delta{display:none !important;}
+#wkBody .ex.v65 .ex-n{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:900;color:#fff;letter-spacing:-.01em;line-height:1.15;}
+#wkBody .ex.v65.exdone .ex-n{color:#fff;}
+.num65{flex:none;width:30px;height:30px;border-radius:9px;background:#a78bfa;color:#140d26;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;}
+#wkBody .ex.v65 .gymtip{margin-left:40px;}
+.sb65{margin-top:10px;}
+.row65{display:flex;gap:6px;}
+.row65.solo .g65{flex:0 0 58%;}
+.g65{position:relative;flex:1.15;min-width:0;border:2px solid #b08a2e;border-radius:12px;background:linear-gradient(180deg,#2e2311,#1d170b);
+     padding:8px 24px 6px 6px;text-align:center;cursor:pointer;}
+.g65.open{border-color:#ffd27a;}
+.g65 .chev{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:#ffd27a;color:#1a1204;font-style:normal;
+     font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;}
+.g65 .g-big{display:block;margin-top:2px;font-size:19px;font-weight:900;color:#ffd27a;white-space:nowrap;}
+.g65 .g-dl{display:flex;justify-content:center;gap:8px;margin:1px 0 2px;}
+.g65 .g-dl i{font-style:normal;font-size:12px;font-weight:900;color:#9c8659;}
+.g65 .up{color:#4fd6a5 !important;}.g65 .eq{color:#ffd27a !important;}.g65 .dn{color:#ff6b7f !important;}
+.g65 .g-lbl{display:block;font-size:9.5px;font-weight:900;letter-spacing:.07em;color:#e0b75a;text-transform:uppercase;}
+.t65{flex:1;min-width:0;background:#0b1018;border:1px solid #2a3a58;border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;justify-content:center;}
+.t65 b{display:block;font-size:18px;font-weight:900;color:#8fb3ff;white-space:nowrap;}
+.t65 span{font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);}
+.dd65{margin-top:6px;padding:9px 13px 7px;border:2px solid #8a6a22;border-radius:12px;background:#140f07;}
+.dd65 div{display:flex;justify-content:space-between;font-size:15px;padding:3px 0;color:var(--ink2);}
+.dd65 div b{color:#ffd27a;}.dd65 div.here{color:#fff;font-weight:800;}
+.dd65 .t{border-top:1px solid #3a2c0e;margin-top:4px;padding-top:6px;font-size:12px;color:#9c8659;display:block;}
+/* bigger + and − */
+#wkBody .ex.v65 .ex-ctl .stepbtn{width:54px;height:48px;font-size:24px;border-radius:12px;}
+#wkBody .ex.v65 .ex-ctl .stepbtn.sm{width:54px;height:48px;font-size:22px;}
+#wkBody .ex.v65 .repbox,#wkBody .ex.v65 .wbox{height:48px;}
+#wkBody .ex.v65 .repbox input,#wkBody .ex.v65 .wbox input{font-size:22px;}
+/* Log it + fold */
+.log65{display:block;width:100%;margin-top:10px;height:46px;border-radius:12px;border:0;background:#12c98a;color:#04170f;font-weight:900;font-size:15px;cursor:pointer;}
+.log65.again{background:#1b2330;color:#4fd6a5;}
+#wkBody .ex.exfold > *:not(.fl65){display:none !important;}
+#wkBody .ex.exfold{padding:0;background:none;box-shadow:none;}
+.fl65{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,rgba(18,201,138,.16),rgba(18,201,138,.05));box-shadow:inset 4px 0 0 #12c98a;
+      border-radius:12px;padding:12px 14px;cursor:pointer;}
+.fl65 .ck{flex:none;width:24px;height:24px;border-radius:50%;background:#12c98a;color:#04170f;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.fl65 b{flex:1;min-width:0;font-size:15.5px;color:#c9f5e4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fl65 .v{font-size:13.5px;font-weight:900;color:#4fd6a5;white-space:nowrap;}
+.fl65 em{font-style:normal;font-size:11px;color:var(--ink3);}
+#wkBody .ex.next65{box-shadow:0 0 0 2px #3b82f6;}
+/* move counter */
+.mc65{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 12px 6px;padding:9px 12px;
+      background:#141b26;border:1px solid #2a3442;border-radius:12px;}
+.mc65 b{font-size:16px;}.mc65 span{font-size:12px;color:var(--ink3);}
+.mc65 .rr{flex:none;font-weight:800;}
+.mc65 .bar{height:6px;width:170px;max-width:100%;border-radius:9px;background:#1b2330;overflow:hidden;margin-top:6px;}
+.mc65 .bar i{display:block;height:100%;background:#12c98a;transition:width .3s;}
