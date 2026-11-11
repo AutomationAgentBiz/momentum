@@ -1,4 +1,5 @@
 /* =====================================================================
+   v66 — stretches first, with how-tos (and room for the Netlify tag)
    v66 — more stretches in "Stretch it out after", each with a how-to
    ---------------------------------------------------------------------
    Pete's mobility stretches join the after-lifting stretch list. Each one
@@ -37,6 +38,29 @@ const addBefore = (beforeName, rows) => {
 addBefore("Hip flexor lunge", [["Cat-cow","2 min"],["Open-book upper-back rotation","2 min"],
                                ["90/90 hip switches","2 min"],["Supported deep squat","2 min"]]);
 addBefore("Calf stretch on a wall", [["Butterfly stretch","1 min"],["Standing straddle stretch","1 min"]]);
+/* Pete's cut list (Nov 11) */
+["Chest doorway stretch","Wall bicep stretch","Lat stretch — hang or reach","Standing forward fold","Cat-cow","Child's pose"]
+  .forEach(n=>{ const i=cool.findIndex(x=>x[0]===n); if(i>-1) cool.splice(i,1); });
+
+/* Stretching comes first now: the stretch card moves to the top of the
+   workout, ahead of the warm-up, and gets a bright look so it isn't missed. */
+function moveStretchUp(){
+  const body = $id("wkBody"); if(!body) return;
+  const cards = [...body.children];
+  const st = cards.find(c=>/togglePrepOpen\('lift-cool'/.test(c.innerHTML.slice(0,600)));
+  const warm = cards.find(c=>/togglePrepOpen\('lift-warm'/.test(c.innerHTML.slice(0,600)));
+  if(!st) return;
+  st.classList.add("st66card");
+  const t = st.querySelector(".card-title"); if(t) t.textContent = "🧘 Stretch first";
+  const all = /all done/.test(st.textContent);
+  st.classList.toggle("st66done", all);
+  const closed = !st.querySelector(".prep");
+  const n = st.querySelector(".card-head + .wk-note");
+  if(n && closed) n.innerHTML = all ? "All done — nice. Now warm up and lift." : "<b>Start here.</b> Tap to open your stretches, then warm up and lift.";
+  st.querySelectorAll(".wk-note").forEach(x=>{ if(/still warm/.test(x.textContent)) x.textContent = "Take it slow. Stop anything that pinches or hurts."; });
+  const cmp = body.querySelector("#wsCmp");
+  if(cmp) cmp.before(st); else if(warm) warm.before(st); else body.prepend(st);
+}
 
 /* ---- the pop-up ---- */
 window.mmStretch66 = function(name){
@@ -73,6 +97,12 @@ function decorate(){
   });
 }
 const _rs66 = renderSession;
-renderSession = function(){ const r = _rs66.apply(this, arguments); try{ decorate(); }catch(e){} return r; };
-try{ if(wkSession && $id("wsRep0")) decorate(); }catch(e){}
+renderSession = function(){ const r = _rs66.apply(this, arguments); try{ moveStretchUp(); decorate(); }catch(e){} return r; };
+try{ if(wkSession && $id("wsRep0")){ moveStretchUp(); decorate(); } }catch(e){}
+
+/* The "Powered by Netlify" tag sits in the bottom-right corner on the
+   Netlify address and can't be switched off on the free plan. On that
+   address only, the bottom tabs sit a little higher so the tag lands
+   below them instead of on top of Body / Review. */
+try{ if(/netlify\.app$/.test(location.hostname)) document.body.classList.add("onnetlify"); }catch(e){}
 })();

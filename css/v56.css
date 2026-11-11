@@ -305,3 +305,12 @@ body.bodyview .plusfab{display:none !important;}
 .st66v{position:relative;width:100%;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;}
 .st66v iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
 .st66a{flex:1;display:flex !important;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:46px;}
+/* stretch card at the top, hard to miss */
+#wkBody .card.st66card{border:2px solid #a78bfa;background:linear-gradient(180deg,rgba(167,139,250,.20),rgba(167,139,250,.05));}
+#wkBody .card.st66card .card-title{font-size:17px;letter-spacing:.02em;color:#fff;text-transform:none;}
+#wkBody .card.st66card .card-head .link{color:#d7c9ff !important;font-weight:900;}
+#wkBody .card.st66card .card-head + .wk-note{color:#d7c9ff;font-size:13.5px;}
+#wkBody .card.st66card.st66done{border-color:#12c98a;background:linear-gradient(180deg,rgba(18,201,138,.14),rgba(18,201,138,.03));}
+/* room for the Netlify tag under the tabs */
+body.onnetlify .tabbar{padding-bottom:calc(54px + env(safe-area-inset-bottom));}
+body.onnetlify .view.active{margin-bottom:56px;}
