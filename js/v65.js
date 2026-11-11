@@ -69,10 +69,10 @@ function goldInner(e, L, c){
   }
   const hasR = c && +c.reps>0;
   const rS = `<span class="${hasR?col(+c.reps,L.reps):""}">${ap}${L.reps}</span>`;
-  if(!(isWt(e) && L.wt)) return `<b class="g-big">${rS}</b><div class="g-dl">${hasR?dl(+c.reps,L.reps," reps"):`<i>tap + reps</i>`}</div>`;
+  if(!(isWt(e) && L.wt)) return `<b class="g-big">${rS}</b><div class="g-dl">${hasR?dl(+c.reps,L.reps,""):`<i>tap +</i>`}</div>`;
   const wS = `<span class="${c?col(+c.wt||0,L.wt):""}">${L.wt}</span>`;
   return `<b class="g-big">${rS} × ${wS}</b>
-    <div class="g-dl">${hasR?dl(+c.reps,L.reps," reps"):`<i>tap + reps</i>`}${dl(+c.wt||0,L.wt," lb")}</div>`;
+    <div class="g-dl">${hasR?dl(+c.reps,L.reps,""):`<i>tap +</i>`}${dl(+c.wt||0,L.wt," lb")}</div>`;
 }
 function dl(a,b,u){ const x=a-b; return `<i class="${col(a,b)}">${x<0?"−":"+"}${Math.abs(x)}${u}</i>`; }
 
@@ -130,6 +130,8 @@ function paintFold(i){
   btn.className = "log65" + (done ? " again" : "");
   btn.textContent = done ? "✓ Logged — fold it up" : "Log it";
   btn.onclick = ev => { ev.stopPropagation(); done ? fold(i) : logIt(i); };
+  row.classList.toggle("exdone", done);
+  const badge = row.querySelector(".donebadge"); if(badge && !done) badge.remove();
   const folded = done && !unfold[e.n+"|"+R];
   row.classList.toggle("exfold", folded);
   let line = row.querySelector(".fl65");
@@ -170,10 +172,11 @@ function paintCounter(){
     if(!el){ el = document.createElement("div"); el.className = "mc65";
       const head = card.querySelector(".card-head"); if(head) head.after(el); else card.prepend(el); }
     const EX = sessEx(), R = wkSession.round-1;
-    let total=0, done=0;
-    EX.forEach((e,i)=>{ const r=rowOf(i); if(!r || skipped(r)) return; total++; if(isLogged(e.n,R)) done++; });
+    let total=0, done=0, at=0;
+    EX.forEach((e,i)=>{ const r=rowOf(i); if(!r || skipped(r)) return; total++;
+      if(isLogged(e.n,R)) done++; else if(!at) at=total; });
     const rounds = wkSession.rounds||1;
-    el.innerHTML = `<div><b>${done>=total && total ? (R+1<rounds?`Round ${R+1} done 🔥`:"All logged 🔥") : `Move ${Math.min(total,done+1)} of ${total}`}</b>
+    el.innerHTML = `<div><b>${done>=total && total ? (R+1<rounds?`Round ${R+1} done 🔥`:"All logged 🔥") : `Move ${at||total} of ${total}`}</b>
       <span> · ${done} done</span><div class="bar"><i style="width:${total?Math.round(done/total*100):0}%"></i></div></div>
       ${rounds>1?`<span class="rr">Round ${R+1} of ${rounds}</span>`:""}`;
   }catch(e){}
@@ -200,8 +203,19 @@ const _pc65 = paintChase;
 paintChase = function(i){ const r = _pc65.apply(this, arguments); paintBoard(i); return r; };
 const _pt65 = paintTotals;
 paintTotals = function(){ const r = _pt65.apply(this, arguments);
-  try{ if(wkSession && $id("wsRep0")) sessEx().forEach((e,i)=>paintBoard(i)); }catch(e){} return r; };
+  try{ if(wkSession && $id("wsRep0")) sessEx().forEach((e,i)=>{ paintBoard(i); paintFold(i); }); paintCounter(); }catch(e){} return r; };
 
+const _rep65 = repStep;
+repStep = function(i,d){
+  try{
+    const e = sessEx()[i], R = wkSession.round-1, c = e && (wkSession.entries[e.n]||[])[R];
+    if(d>0 && c && !(+c.reps) && !isTimed(e)){
+      const L = lastRound(e,R);
+      if(L && L.reps){ setReps(i, L.reps, 1); toast(`Filled in last time's ${L.reps} — tap + or − to change it`); return; }
+    }
+  }catch(err){}
+  return _rep65.apply(this, arguments);
+};
 window.mm65 = {lastRound, paintAll};
 try{ if(wkSession && $id("wsRep0")) paintAll(); }catch(e){}
 })();

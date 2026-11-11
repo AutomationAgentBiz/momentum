@@ -244,15 +244,15 @@ body.bodyview .plusfab{display:none !important;}
 #wkBody .ex.v65 .gymtip{margin-left:40px;}
 .sb65{margin-top:10px;}
 .row65{display:flex;gap:6px;}
-.row65.solo .g65{flex:0 0 58%;}
+.row65.solo .g65{flex:1;}
 .g65{position:relative;flex:1.15;min-width:0;border:2px solid #b08a2e;border-radius:12px;background:linear-gradient(180deg,#2e2311,#1d170b);
      padding:8px 24px 6px 6px;text-align:center;cursor:pointer;}
 .g65.open{border-color:#ffd27a;}
 .g65 .chev{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:#ffd27a;color:#1a1204;font-style:normal;
      font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;}
 .g65 .g-big{display:block;margin-top:2px;font-size:19px;font-weight:900;color:#ffd27a;white-space:nowrap;}
-.g65 .g-dl{display:flex;justify-content:center;gap:8px;margin:1px 0 2px;}
-.g65 .g-dl i{font-style:normal;font-size:12px;font-weight:900;color:#9c8659;}
+.g65 .g-dl{display:flex;justify-content:center;gap:7px;margin:1px 0 2px;white-space:nowrap;}
+.g65 .g-dl i{font-style:normal;font-size:11.5px;font-weight:900;color:#9c8659;}
 .g65 .up{color:#4fd6a5 !important;}.g65 .eq{color:#ffd27a !important;}.g65 .dn{color:#ff6b7f !important;}
 .g65 .g-lbl{display:block;font-size:9.5px;font-weight:900;letter-spacing:.07em;color:#e0b75a;text-transform:uppercase;}
 .t65{flex:1;min-width:0;background:#0b1018;border:1px solid #2a3a58;border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;justify-content:center;}
@@ -280,9 +280,12 @@ body.bodyview .plusfab{display:none !important;}
 .fl65 em{font-style:normal;font-size:11px;color:var(--ink3);}
 #wkBody .ex.next65{box-shadow:0 0 0 2px #3b82f6;}
 /* move counter */
-.mc65{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 12px 6px;padding:9px 12px;
+.mc65{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 12px 6px;padding:9px 12px;
       background:#141b26;border:1px solid #2a3442;border-radius:12px;}
 .mc65 b{font-size:16px;}.mc65 span{font-size:12px;color:var(--ink3);}
 .mc65 .rr{flex:none;font-weight:800;}
 .mc65 .bar{height:6px;width:170px;max-width:100%;border-radius:9px;background:#1b2330;overflow:hidden;margin-top:6px;}
 .mc65 .bar i{display:block;height:100%;background:#12c98a;transition:width .3s;}
+
+/* room to scroll the last move clear of the rest timer */
+#view-workouts #wkBody{padding-bottom:110px;}
