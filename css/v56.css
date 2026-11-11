@@ -296,3 +296,12 @@ body.bodyview .plusfab{display:none !important;}
 #wkBody .g65 .g-lbl{font-size:9px;letter-spacing:.04em;white-space:nowrap;}
 #wkBody .g65 .g-dl{display:flex !important;align-items:center !important;flex-wrap:nowrap !important;gap:8px !important;}
 #wkBody .g65 .g-dl i{display:inline-block !important;position:static !important;line-height:1.2 !important;height:auto !important;margin:0 !important;padding:0 !important;transform:none !important;}
+
+/* ---- v66: stretch how-to ---- */
+.st66h{font-size:11.5px;color:var(--ink3);line-height:1.35;margin-top:2px;text-decoration:none !important;}
+.st66b{flex:none;width:34px;height:34px;margin-left:6px;border-radius:10px;background:#3b82f6;color:#fff;font-size:13px;font-weight:900;
+       display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.st66p{font-size:14px;color:var(--ink2);line-height:1.5;margin:8px 0 12px;}
+.st66v{position:relative;width:100%;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;}
+.st66v iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+.st66a{flex:1;display:flex !important;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;min-height:46px;}

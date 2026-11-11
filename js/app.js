@@ -743,7 +743,7 @@ function addToToday(id){
    Every write goes through save(). Storage is probed once and guarded, so if the
    browser won't allow it the app still runs exactly as before, in memory. */
 let STORE_OK=false, SAVE_KEY="momentum.v1", SCHEMA=2;
-const BUILD="v65 · Nov 11 · scoreboard workout screen, Log it, done marks stay, same spot on reopen, Ab Ripper X in gym";   // shown in Settings and the menu — bump this every release
+const BUILD="v66 · Nov 11 · scoreboard workout screen, Log it, new stretches with videos, done marks stay, same spot on reopen, Ab Ripper X in gym";   // shown in Settings and the menu — bump this every release
 (function probe(){ try{ const k="__m"; window.localStorage.setItem(k,"1"); window.localStorage.removeItem(k); STORE_OK=true; }catch(e){ STORE_OK=false; } })();
 
 const SAVED=["tasks","nextId","PROJECTS","carryover","dayNote","missLog","WEBS","commitments",
