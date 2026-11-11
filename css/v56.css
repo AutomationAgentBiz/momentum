@@ -289,3 +289,10 @@ body.bodyview .plusfab{display:none !important;}
 
 /* room to scroll the last move clear of the rest timer */
 #view-workouts #wkBody{padding-bottom:110px;}
+#wkBody .g65 .g-big{display:block !important;text-align:center;}
+#wkBody .g65 .g-big span{display:inline !important;flex:none !important;width:auto !important;min-width:0 !important;padding:0 !important;margin:0 !important;}
+#wkBody .g65 .g-dl{justify-content:center !important;}
+#wkBody .g65 .g-dl i{flex:none !important;width:auto !important;}
+#wkBody .g65 .g-lbl{font-size:9px;letter-spacing:.04em;white-space:nowrap;}
+#wkBody .g65 .g-dl{display:flex !important;align-items:center !important;flex-wrap:nowrap !important;gap:8px !important;}
+#wkBody .g65 .g-dl i{display:inline-block !important;position:static !important;line-height:1.2 !important;height:auto !important;margin:0 !important;padding:0 !important;transform:none !important;}
