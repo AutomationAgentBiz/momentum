@@ -227,9 +227,9 @@ body.bodyview .plusfab{display:none !important;}
 .gymtip a:active{background:#1e2734;color:#9fb4d0;}
 
 /* a move that's finished for the day — only 2 sets, and you're on round 3 */
-.ex.exdone{opacity:.42;}
-.ex.exdone .gymtip{opacity:1;}
-.ex.exdone .gymtip .setpill.off{opacity:1;}
+.ex.exskip{opacity:.42;}
+.ex.exskip .gymtip{opacity:1;}
+.ex.exskip .gymtip .setpill.off{opacity:1;}
 
 /* toasts were printing over the page title with the letters showing through */
 .toast{background:#141b26;border-color:#3a475e;}

@@ -29,6 +29,10 @@ const PROGS = [
   {k:"gym",  name:"Gym · 4 day",  sub:"Machines and dumbbells"}
 ];
 const progOf = w => (w && w.prog) || "home";          // untagged = the originals
+/* v64: Ab Ripper X ("core") belongs to both programs — same workout, same history. */
+const SHARED = ["core"];
+const inProg = (w,k) => progOf(w)===k || (!!w && SHARED.includes(w.id));
+window.wkInProg = inProg;
 window.curProg = window.curProg || "home";
 
 /* The gym program. t:"w" means it takes weight. d is the rep count the +
@@ -111,10 +115,12 @@ window.gymTipFor = tipFor;
    --------------------------------------------------------------------- */
 function showOnly(prog, fn){
   const all = WK.slice();
-  const keep = all.filter(w => progOf(w)===prog ||
+  const keep = all.filter(w => inProg(w,prog) ||
                                (wkSession && w.id===wkSession.id) ||
                                (wkSession && wkSession.pair && w.id===wkSession.pair.id));
-  if(keep.length===all.length) return fn();
+  /* shared workouts (Ab Ripper X) go after the program's own on the gym list */
+  if(prog!=="home") keep.sort((a,b)=>(SHARED.includes(a.id)?1:0)-(SHARED.includes(b.id)?1:0));
+  if(keep.length===all.length && keep.every((w,i)=>w===all[i])) return fn();
   WK.length=0; keep.forEach(w=>WK.push(w));
   try { return fn(); }
   finally { WK.length=0; all.forEach(w=>WK.push(w)); }
@@ -126,7 +132,7 @@ window.wkShowOnly = showOnly;
    --------------------------------------------------------------------- */
 function switcherHTML(){
   const counts = {};
-  PROGS.forEach(p=>counts[p.k]=WK.filter(w=>progOf(w)===p.k).length);
+  PROGS.forEach(p=>counts[p.k]=WK.filter(w=>inProg(w,p.k)).length);
   return `<div class="card progcard">
     <div class="progsw">
       ${PROGS.map(p=>`<div class="pb${curProg===p.k?" on":""}" onclick="setProgram('${p.k}')">
@@ -148,14 +154,14 @@ window.setProgram = function(k){
   try{
     const p = prefs.wkPlan;
     if(p && Array.isArray(p.items)){
-      const keep = p.items.filter(it => it.k!=="wk" || WK.some(w=>w.id===it.id && progOf(w)===k));
+      const keep = p.items.filter(it => it.k!=="wk" || WK.some(w=>w.id===it.id && inProg(w,k)));
       if(keep.length!==p.items.length){ if(keep.length) p.items=keep; else delete prefs.wkPlan; }
     }
   }catch(e){}
   save();
   renderWorkouts();
   window.scrollTo(0,0);
-  toast(k==="gym" ? "Gym program — Mon, Tue, Thu, Fri" : "Back to your P90X workouts");
+  toast(k==="gym" ? "Gym program — Mon, Tue, Thu, Fri · Ab Ripper X Mon & Wed" : "Back to your P90X workouts");
 };
 
 /* How to run the gym program. Folded away by default so the workouts are
@@ -262,7 +268,7 @@ renderSession = function(){
       /* a 2-set move on round 3 is finished — say so loudly, because the
          only other clue was a rule on a different screen */
       const over = t.sets && R > t.sets;
-      row.classList.toggle("exdone", !!over);
+      row.classList.toggle("exskip", !!over);   // v64: was "exdone", which wiped the green ✓ Done
       if(!row.querySelector(".gymtip")){
         const top = row.querySelector(".ex-top"); if(!top) return;
         const el = document.createElement("div");
