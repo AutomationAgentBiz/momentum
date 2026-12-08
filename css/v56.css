@@ -314,3 +314,37 @@ body.bodyview .plusfab{display:none !important;}
 /* room for the Netlify tag under the tabs */
 body.onnetlify .tabbar{padding-bottom:calc(54px + env(safe-area-inset-bottom));}
 body.onnetlify .view.active{margin-bottom:56px;}
+/* ---------- v67 ---------- */
+/* round buttons pinned while you scroll */
+#wkBody .card.rb67{position:sticky;top:0;z-index:20;margin-top:0;
+  background:rgba(15,19,26,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:0 6px 18px rgba(0,0,0,.35);padding-top:env(safe-area-inset-top);}
+#wkBody .card.rb67 .wk-row{padding:8px 10px !important;gap:6px !important;}
+#wkBody .card.rb67 .rtab{height:44px;font-size:12.5px;padding:0 6px;}
+#wkBody .rbnote67{padding:2px 18px 12px !important;}
+/* extra round on a move planned for fewer sets: fully usable */
+.gymtip .setpill.xtra, .ex.exextra .gymtip .setpill{color:#ffd27a;background:rgba(255,190,70,.13);}
+/* the ⋯ menu additions */
+.mm67{margin-top:14px;border-top:1px solid #222b37;padding-top:14px;}
+.mm67row{display:flex;gap:8px;}
+.mm67row .b{flex:1;height:48px;font-size:14px;}
+.mm67row .b[disabled]{opacity:.35;}
+.mm67chips .chip{min-width:48px;text-align:center;font-size:15px;padding:10px 0;}
+.mm67tog{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;
+  padding:14px;border-radius:14px;background:#151b24;border:1px solid #232c39;cursor:pointer;font-size:14px;font-weight:650;}
+.mm67tog b{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#8d99ab;
+  background:#1d2430;border-radius:999px;padding:5px 11px;}
+.mm67tog b.on{color:#04150e;background:#12c98a;}
+.mm67 .mm-b{margin-top:10px;}
+/* skipped moves line */
+.skip67{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 16px 12px;}
+.skip67 b{width:100%;font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);}
+/* v67 audit: toasts sit low during a workout so they don't cover the round bar */
+body:has(#wkBody .rb67) .toast{top:auto;bottom:calc(160px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);}
+body:has(#wkBody .rb67) .toast.on{transform:translateX(-50%) translateY(0);}
+/* room at the bottom so the rest bubble never covers the last move */
+body:has(#wkBody .rb67) #wkBody{padding-bottom:120px;}
+#wkBody .rb67 .rtab{white-space:nowrap;}
+/* "Nothing to beat yet" fits its box */
+#wkBody .g65 .g-dl{white-space:normal !important;flex-wrap:wrap !important;}
+#wkBody .g65 .g-dl i{white-space:normal !important;text-align:center;max-width:100%;}
