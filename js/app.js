@@ -743,7 +743,7 @@ function addToToday(id){
    Every write goes through save(). Storage is probed once and guarded, so if the
    browser won't allow it the app still runs exactly as before, in memory. */
 let STORE_OK=false, SAVE_KEY="momentum.v1", SCHEMA=2;
-const BUILD="v67 · Dec 8 · workout fixes: rounds stay on the same move, round 3 unlocked, pinned round bar, move menu (up/down, skip, remove, sets, rest, left/right), sync no longer loses rounds, same spot when you come back";   // shown in Settings and the menu — bump this every release
+const BUILD="v71 · Dec 9 · test copy: removes stray Dec 9 bench set, full move names, missed-day ⏳/🧊";   // shown in Settings and the menu — bump this every release
 (function probe(){ try{ const k="__m"; window.localStorage.setItem(k,"1"); window.localStorage.removeItem(k); STORE_OK=true; }catch(e){ STORE_OK=false; } })();
 
 const SAVED=["tasks","nextId","PROJECTS","carryover","dayNote","missLog","WEBS","commitments",

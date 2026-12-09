@@ -475,6 +475,52 @@ paintRoundTabs = function(){ const r = _prt67.apply(this, arguments); try{ tidyT
 const _pt67 = paintTotals;
 paintTotals = function(){ const r = _pt67.apply(this, arguments); try{ tidyTabs(); }catch(e){} return r; };
 
+
+/* ===================================================================
+   v67.1 — from the real phone
+   1. Scroll guard: if the page ends up at the top in the middle of a
+      workout and YOU didn't scroll it there, it goes straight back to the
+      move you were on — whatever caused the jump.
+   2. The rest timer sits above the bottom bar (on the phone it was hiding
+      behind it).
+   =================================================================== */
+let lastTouch = 0, good = null, guardOff = 0;
+["touchstart","touchmove","pointerdown","wheel","keydown"].forEach(ev=>
+  window.addEventListener(ev, ()=>{ lastTouch = Date.now(); }, {passive:true, capture:true}));
+const intentional = ms => { guardOff = Date.now() + (ms||900); };
+window.mm67intentional = intentional;
+window.addEventListener("scroll", ()=>{
+  if(!inLive()) { good = null; return; }
+  const y = window.scrollY;
+  if(y > 120){ const a = anchor(); if(a.n) good = Object.assign(a, {sid: wkSession.sid}); return; }
+  if(!good || good.sid !== wkSession.sid || good.y < 300) return;
+  if(Date.now() < guardOff) return;
+  if(Date.now() - lastTouch < 1200) return;            // you scrolled up yourself
+  const a = good;
+  requestAnimationFrame(()=>{ if(inLive() && window.scrollY < 120 && Date.now() - lastTouch > 1200) putAt(a); });
+}, {passive:true});
+["pageshow","resume","focus"].forEach(ev=>window.addEventListener(ev, ()=>{
+  if(good && inLive()) settle(good, [0,150,400,900,1600]);
+}));
+/* jumps the app makes on purpose don't count */
+const _ow671 = openWorkout;
+openWorkout = function(){ intentional(1500); good = null; return _ow671.apply(this, arguments); };
+const _go671 = go;
+go = function(){ intentional(1500); return _go671.apply(this, arguments); };
+
+/* rest timer above the bottom bar, whatever size the bar is on this phone */
+function placeRest(){
+  try{
+    const bars = [...document.querySelectorAll(".tabbar, nav, [class*='tabbar']")].filter(el=>{
+      const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+      return cs.position==="fixed" && r.bottom >= innerHeight - 4 && r.height < innerHeight/3 && r.height > 20; });
+    const top = bars.length ? Math.min(...bars.map(el=>el.getBoundingClientRect().top)) : innerHeight - 74;
+    document.documentElement.style.setProperty("--rest67", Math.max(70, Math.round(innerHeight - top + 10)) + "px");
+  }catch(e){}
+}
+window.addEventListener("resize", placeRest);
+setInterval(placeRest, 3000); setTimeout(placeRest, 500);
+
 window.mm67 = {anchor, putAt, planSets, restOn, unlockRows};
 try{ if(inLive()) renderSession(); }catch(e){}
 })();
