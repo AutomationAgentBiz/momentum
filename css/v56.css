@@ -394,3 +394,46 @@ body:has(#wkBody .rb67) #wkBody{padding-bottom:120px;}
 .rc70-legend{font-size:11px;color:var(--ink3);margin-top:8px;line-height:1.8;}
 
 .rc70-hero.off70{background:linear-gradient(135deg,#25303a,#14202c);border-color:#3a4a58;} .rc70-hero.off70 .rc70-k{color:#a9bccd;}
+/* v71: month — emojis in the calendar, days + workouts side by side */
+.rc70-cal i b.em{font-size:13px;letter-spacing:-1px;line-height:1.25;margin-top:2px;word-break:break-all;}
+.rc70-legend .em{font-size:13px;}
+.rc70-two{display:flex;gap:28px;margin-top:10px;} .rc70-two .rc70-small{color:#c3b4ff;}
+
+/* ===== v74 · Mind tab (Speaking Gym) ===== */
+#view-mind .wrap{padding-bottom:120px;}
+.md-hero{padding:16px;background:linear-gradient(180deg,#221a3d,#161226);border-color:#3b2d6b;}
+.md-top{display:flex;align-items:center;gap:12px;}
+.md-brain{font-size:34px;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#a78bfa,#7c5cf0);}
+.md-streak{font-size:18px;font-weight:800;}
+.md-lvl{font-size:13px;color:#c4b5fd;font-weight:700;margin-top:2px;}
+.md-goal{display:flex;justify-content:space-between;font-size:13px;margin-top:14px;color:var(--ink2,#aab4c3);}
+.md-bar{height:10px;border-radius:6px;background:#2a2347;overflow:hidden;margin-top:6px;}
+.md-bar i{display:block;height:100%;background:linear-gradient(90deg,#a78bfa,#7c5cf0);}
+.md-status{font-size:13.5px;margin-top:10px;color:var(--ink3);font-weight:700;}
+.md-status.good{color:var(--green);}
+.md-start{display:flex;align-items:center;justify-content:center;height:52px;margin-top:14px;border-radius:12px;font-weight:800;font-size:15px;text-decoration:none;color:#fff;background:linear-gradient(180deg,#a78bfa,#7c5cf0);}
+.md-log{width:100%;margin-top:10px;}
+.md-up{padding:16px;border-color:#7c5cf0;}
+.md-sub{font-size:12.5px;color:var(--ink3);line-height:1.5;}
+.md-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 16px 16px;}
+.md-day{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:10px;background:#1a2130;font-size:12px;color:var(--ink3);}
+.md-day b{font-weight:700;}
+.md-day span{font-size:16px;min-height:20px;}
+.md-day.on{background:#2a2347;color:#c4b5fd;}
+.md-day.now{outline:2px solid #7c5cf0;}
+.md-plan{padding:0 16px 10px;}
+.md-step{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);}
+.md-step:first-child{border-top:0;}
+.md-step.done{opacity:.6;}
+.md-num{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:#1e2734;color:var(--ink3);}
+.md-step.cur .md-num{background:linear-gradient(180deg,#a78bfa,#7c5cf0);color:#fff;}
+.md-name{font-weight:800;font-size:14px;}
+.md-pill{font-size:11px;font-weight:700;color:#c4b5fd;background:#2a2347;border-radius:20px;padding:2px 8px;margin-left:4px;}
+.md-tips{padding:0 16px 14px;display:grid;gap:8px;font-size:14px;}
+.md-hist{padding:0 16px 10px;}
+.md-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr);gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:13px;}
+.md-row:first-child{border-top:0;}
+.md-row span:last-child{text-align:right;font-weight:700;}
+.md-q{font-size:13px;font-weight:800;margin:14px 0 6px;}
+#tabbar .tab[data-hub="mind"].on{color:#c4b5fd;}
+.md-row{cursor:pointer;}
