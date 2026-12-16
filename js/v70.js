@@ -20,7 +20,8 @@ function momentumRecap(blob, kind, today, opts){
   /* ---------- what happened ---------- */
   const recs = [];
   Object.keys(H).forEach(id => (H[id]||[]).forEach(r => {
-    if(r && r.d && (+r.logged>0 || +r.vol>0)) recs.push(Object.assign({id}, r));
+    const stray = id==="g-ua" && r && r.d==="2026-12-09" && r.partial!==false && (+r.logged||0)<=1;
+    if(r && r.d && !stray && (+r.logged>0 || +r.vol>0)) recs.push(Object.assign({id}, r));
   }));
   recs.sort((a,b)=>String(a.d).localeCompare(String(b.d)) || (+a.ut||0)-(+b.ut||0));
   const cardio = CARDIO.filter(c=>c && c.d && (+c.mi>0 || +c.min>0));
@@ -35,6 +36,24 @@ function momentumRecap(blob, kind, today, opts){
     return "upper";
   }
   const CAT = {upper:"💪 Arms & upper body", legs:"🦵 Leg days", abs:"🔥 Abs", cardio:"🏃 Cardio"};
+  const ICON = {upper:"💪", legs:"🦵", abs:"🔥", cardio:"🏃"};
+  function workoutsOn(d){
+    const rs = recs.filter(r=>r.d===d), cats = rs.map(r=>category(r.id));
+    const gym = cats.filter(c=>c==="upper"||c==="legs").length;
+    if(gym) return gym;
+    return (cats.length || cardio.some(c=>c.d===d)) ? 1 : 0;
+  }
+  /* each gym workout gets its own emoji so A and B days look different */
+  const WICON = [[/upper body a/i,"💪","Upper Body A"],[/upper body b/i,"🏋️","Upper Body B"],[/lower body a/i,"🦵","Lower Body A"],[/lower body b/i,"🦿","Lower Body B"]];
+  function iconOf(id){ const n = wname(id)||""; const m = WICON.find(w=>w[0].test(n)); return m ? m[1] : ICON[category(id)]; }
+  function labelOf(icon){ const m = WICON.find(w=>w[1]===icon); if(m) return m[2];
+    const k = Object.keys(ICON).find(c=>ICON[c]===icon); return {upper:"Upper body", legs:"Legs", abs:"Abs", cardio:"Cardio"}[k] || ""; }
+  const ORDER = ["💪","🏋️","🦵","🦿","🔥","🏃"];
+  function iconsOn(d){
+    const ic = recs.filter(r=>r.d===d).map(r=>iconOf(r.id));
+    if(cardio.some(c=>c.d===d)) ic.push(ICON.cardio);
+    return [...new Set(ic)].sort((a,b)=>(ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99);
+  }
   function abbr(id){
     const n = wname(id) || id;
     const m = /^(Upper|Lower)\s+Body\s+([A-Z])/i.exec(n); if(m) return (m[1][0]+m[2]).toUpperCase();
@@ -133,6 +152,23 @@ function momentumRecap(blob, kind, today, opts){
   const nxt = nextWorkout();
   const nextLine = nxt ? `Tomorrow: ${nxt.name}${nxt.beat?` — beat ${nxt.beat.wt} lb on ${nxt.beat.move}`:""}.` : "";
 
+  /* ================= MORNING (8 AM game plan) ================= */
+  if(kind==="morning"){
+    const alive = streakOn(add(today,-1)), left = Math.max(0, GOAL - wk);
+    let title, body;
+    if(left===0){
+      title = `🌅 Week goal done ✅ — ${wk} of ${GOAL}`;
+      body = `Anything today is a bonus.${nxt?` Next up: ${nxt.name}.`:""}`;
+    } else {
+      title = nxt ? `🌅 Today: ${nxt.name}` : `🌅 Let's get a workout in today`;
+      const beat = nxt && nxt.beat ? `Beat ${nxt.beat.wt} lb on ${nxt.beat.move} — go for ${nxt.beat.target}. ` : "";
+      const streak = alive>=2 ? `🔥 ${alive}-day streak — keep it going. ` : daysOff>=3 && lastActive ? `Fresh start today — even 30 minutes counts. ` : "";
+      const daysLeft = 8 - dayOfWeek;
+      body = `${beat}${streak}${wk} of ${GOAL} this week` + (left > daysLeft ? ` — today still counts.` : `, ${left} to go.`);
+    }
+    return {kind:"morning", today, title, body:body.replace(/\s+/g," ").trim().slice(0,190), url:"/#recap-week", next:nxt, week:wk, goal:GOAL};
+  }
+
   /* ================= DAY ================= */
   if(kind==="day"){
     const list = recs.filter(r=>r.d===today);
@@ -188,7 +224,7 @@ function momentumRecap(blob, kind, today, opts){
   /* ================= WEEK (Sundays) ================= */
   if(kind==="week"){
     const m = monday(today), days = [];
-    for(let k=0;k<7;k++){ const d = add(m,k); days.push({d, on:activeDays.has(d), tags:recs.filter(r=>r.d===d).map(r=>abbr(r.id)).concat(cardio.some(c=>c.d===d)?["CA"]:[])}); }
+    for(let k=0;k<7;k++){ const d = add(m,k); days.push({d, on:activeDays.has(d), tags:iconsOn(d)}); }
     const prevWk = weekCount(add(m,-1));
     const title = wk>=GOAL ? `🎯 Week goal hit: ${wk} of ${GOAL}!` : `Week done: ${wk} of ${GOAL}`;
     const body = (wk>=GOAL ? `That's a win. ` : wk ? `Every one counted. ` : `New week tomorrow — fresh start. `)
@@ -206,19 +242,19 @@ function momentumRecap(blob, kind, today, opts){
   const count = (list, cl) => { const o = {upper:0, legs:0, abs:0, cardio:0};
     list.forEach(r=>o[category(r.id)]++); o.cardio += new Set(cl.map(c=>c.d)).size; return o; };
   const now = count(inM, cM), was = count(inP, cP);
-  const workouts = inM.length + cM.length, workoutsP = inP.length + cP.length;
-  const dayCount = [...activeDays].filter(x=>x>=m0 && x<=today).length;
+  const dIn = (a,b) => [...activeDays].filter(x=>x>=a && x<=b);
+  const dayCount = dIn(m0,today).length, dayCountP = dIn(pStart,pEnd).length;
+  const workouts = dIn(m0,today).reduce((t,d)=>t+workoutsOn(d),0), workoutsP = dIn(pStart,pEnd).reduce((t,d)=>t+workoutsOn(d),0);
   const climb = {};
   inM.forEach(r=>movesOf(r).forEach(m=>{ const x = top(r,m); if(!x.wt) return;
     if(!climb[m]){ const p = lastBefore(m, r.d); climb[m] = {first:p ? p.t.wt : x.wt, last:x.wt}; } else climb[m].last = x.wt; }));
   const climbs = Object.entries(climb).map(([m,v])=>({move:short(m), from:v.first, to:v.last, d:v.last-v.first})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
-  const days = {}; inM.forEach(r=>{ (days[r.d] = days[r.d]||[]).push(abbr(r.id)); });
-  cM.forEach(c=>{ (days[c.d] = days[c.d]||[]); if(!days[c.d].includes("CA")) days[c.d].push("CA"); });
-  const legend = {}; inM.forEach(r=>legend[abbr(r.id)] = wname(r.id)); if(cM.length) legend.CA = "Cardio";
+  const days = {}; dIn(m0,today).forEach(d=>days[d] = iconsOn(d));
+  const legend = {}; ORDER.concat(Object.values(days).flat()).forEach(i=>{ if(Object.values(days).flat().includes(i)) legend[i] = labelOf(i); });
   const monthName = new Date(today+"T12:00:00Z").toLocaleString("en-US",{month:"long", timeZone:"UTC"});
   const prevName = new Date(pStart+"T12:00:00Z").toLocaleString("en-US",{month:"long", timeZone:"UTC"});
-  const ahead = workouts - workoutsP;
-  const title = `📅 ${monthName}: ${plural(workouts,"workout")} on ${plural(dayCount,"day")}` + (workoutsP||workouts ? (ahead>0 ? ` — ahead of ${prevName} 🚀` : ahead===0 ? ` — even with ${prevName}` : ``) : ``);
+  const ahead = dayCount - dayCountP;
+  const title = `📅 ${monthName}: ${plural(dayCount,"day")} at the gym, ${plural(workouts,"workout")}` + (dayCountP||dayCount ? (ahead>0 ? ` — ahead of ${prevName} 🚀` : ahead===0 ? ` — even with ${prevName}` : ``) : ``);
   const behind = Object.keys(now).filter(k=>now[k]<was[k]).sort((a,b)=>(was[b]-now[b])-(was[a]-now[a]))[0];
   const bits = [];
   if(climbs[0]) bits.push(`${climbs[0].move} ${climbs[0].from} → ${climbs[0].to} lb`);
@@ -226,7 +262,7 @@ function momentumRecap(blob, kind, today, opts){
   if(behind) bits.push(`${CAT[behind].replace(/^\S+\s/,"")} is behind (${now[behind]} vs ${was[behind]})`);
   if(newBadges[0]) bits.push(`New badge: ${newBadges[0].icon} ${newBadges[0].name}`);
   return {kind:"month", today, monthName, prevName, title, body:((bits.join(". ")||"Every workout counts")+". Tap to see your month.").slice(0,190), url:"/#recap-month",
-    workouts, workoutsP, dayCount, ahead, days, legend, cats:Object.keys(CAT).map(k=>({k, label:CAT[k], now:now[k], was:was[k]})),
+    workouts, workoutsP, dayCount, dayCountP, ahead, days, legend, cats:Object.keys(CAT).map(k=>({k, label:CAT[k], now:now[k], was:was[k]})),
     climbs, badges:badgesNow, newBadges, close, streak:streakOn(today), week:wk, goal:GOAL};
 }
 
@@ -244,13 +280,15 @@ const short = s => String(s);
 if(notif.recapDay==null) notif.recapDay = "on";
 if(notif.recapMonth==null) notif.recapMonth = "on";
 if(notif.recapHour==null) notif.recapHour = 20;
+if(notif.recapMorning==null) notif.recapMorning = "on";
+if(notif.morningHour==null) notif.morningHour = 8;
 
 const _spp70 = savePushPrefs;
 savePushPrefs = function(){
   return pushCall({do:"prefs", prefs:{
     weekly:notif.weekly, meds:notif.meds, water:notif.water,
     weeklyHour:notif.weeklyHour, medHour:notif.medHour, waterHour:notif.waterHour,
-    recapDay:notif.recapDay, recapMonth:notif.recapMonth, recapHour:notif.recapHour,
+    recapDay:notif.recapDay, recapMonth:notif.recapMonth, recapHour:notif.recapHour, recapMorning:notif.recapMorning, morningHour:notif.morningHour,
     tzOffsetHours: tz()
   }});
 };
@@ -292,7 +330,7 @@ window.openRecap = function(kind){
         `<div class="rc70-row up"><span>${esc(m.move)}${m.pr?" 🏆":""}<i>last: ${esc(m.was)}</i></span><b>${esc(m.now)} ↑</b></div>`).join("");
       if(rest.length) h += `<div class="rc70-sec">The rest</div>` + rest.map(m=>
         `<div class="rc70-row"><span>${esc(m.move)}<i>${m.was?"last: "+esc(m.was):"first time logged"}</i></span><b class="${m.res==="worse"?"r":"dim"}">${esc(m.now)}${m.res==="same"?" =":m.res==="worse"?" ↓":""}</b></div>`).join("");
-      if(R.cardio.length) h += `<div class="rc70-sec">🏃 Cardio</div>` + R.cardio.map(c=>`<div class="rc70-row"><span>${esc(c.type||"Cardio")}</span><b>${c.mi?c.mi+" mi · ":""}${c.min||0} min</b></div>`).join("");
+      if(R.cardio.length) h += `<div class="rc70-sec">🏃 Cardio</div>` + R.cardio.map(c=>`<div class="rc70-row"><span>${esc(c.type||"Cardio")}</span><b>${[c.mi?c.mi+" mi":"", c.min?c.min+" min":""].filter(Boolean).join(" · ")||"done"}</b></div>`).join("");
       h += `<div class="rc70-note">${n && sc.better ? `You beat last time on <b>${sc.better} of ${n}</b> moves.` : `You showed up — that's the habit.`}
         ${R.next ? `<br>Next: <b>${esc(R.next.name)}</b>${R.next.beat?` — try <b>${R.next.beat.target} lb</b> on ${esc(R.next.beat.move)}`:""}.`:""}</div>`;
     } else {
@@ -302,19 +340,20 @@ window.openRecap = function(kind){
   } else if(R.kind==="week"){
     h += `<div class="rc70-hero week"><div class="rc70-k">YOUR WEEK</div><div class="rc70-t">${esc(R.title)}</div>
       <div class="rc70-hrow"><div class="rc70-small">${R.prevWeek?`Last week: ${R.prevWeek}`:""}</div>${ring(R.week,R.goal)}</div>
-      <div class="rc70-week">${R.days.map((d,k)=>`<i class="${d.on?"on":""}">${"MTWTFSS"[k]}${d.tags.length?`<b>${d.tags.join(" ")}</b>`:""}</i>`).join("")}</div></div>
+      <div class="rc70-week">${R.days.map((d,k)=>`<i class="${d.on?"on":""}">${"MTWTFSS"[k]}${d.tags.length?`<b class="em">${d.tags.join("")}</b>`:""}</i>`).join("")}</div></div>
       <div class="rc70-sec">🏅 Badges this month</div>${R.badges.map(badgeRow).join("")}
       ${R.next?`<div class="rc70-note">Next up: <b>${esc(R.next.name)}</b>${R.next.beat?` — beat ${R.next.beat.wt} lb on ${esc(R.next.beat.move)}`:""}.</div>`:""}`;
   } else {
     h += `<div class="rc70-hero month"><div class="rc70-k">${esc(R.monthName.toUpperCase())} SO FAR</div>
-      <div class="rc70-t">${R.workouts} workout${R.workouts===1?"":"s"} on ${R.dayCount} day${R.dayCount===1?"":"s"}</div>
-      <div class="rc70-sub">${R.ahead>0?`🚀 Ahead of ${esc(R.prevName)} — ${R.workoutsP} by this point last month`:R.ahead===0?`Even with ${esc(R.prevName)} at this point`:`${-R.ahead} behind ${esc(R.prevName)} — plenty of month left`}</div></div>`;
+      <div class="rc70-two"><div><div class="rc70-big">${R.dayCount}</div><div class="rc70-small">day${R.dayCount===1?"":"s"} at the gym</div></div>
+        <div><div class="rc70-big">${R.workouts}</div><div class="rc70-small">workout${R.workouts===1?"":"s"} done</div></div></div>
+      <div class="rc70-sub">${R.ahead>0?`🚀 Ahead of ${esc(R.prevName)} — ${R.dayCountP} gym day${R.dayCountP===1?"":"s"} by this point last month`:R.ahead===0?`Even with ${esc(R.prevName)} at this point`:`${-R.ahead} day${R.ahead===-1?"":"s"} behind ${esc(R.prevName)} — plenty of month left`}</div></div>`;
     const d0 = new Date(R.today.slice(0,8)+"01T12:00:00"), dim = new Date(d0.getFullYear(), d0.getMonth()+1, 0).getDate();
     let cal = ""; for(let k=0;k<d0.getDay();k++) cal += `<i class="x"></i>`;
     for(let k=1;k<=dim;k++){ const ds = R.today.slice(0,8)+String(k).padStart(2,"0"), tg = R.days[ds]||[];
-      cal += `<i class="${tg.length?"on":""}${ds===R.today?" t":""}${ds>R.today?" f":""}">${k}${tg.length?`<b>${tg.map(x=>`<span class="tg tg-${x}">${x}</span>`).join("")}</b>`:""}</i>`; }
+      cal += `<i class="${tg.length?"on":""}${ds===R.today?" t":""}${ds>R.today?" f":""}">${k}${tg.length?`<b class="em">${tg.join("")}</b>`:""}</i>`; }
     h += `<div class="rc70-sec">Your month</div><div class="rc70-cal">${["S","M","T","W","T","F","S"].map(x=>`<u>${x}</u>`).join("")}${cal}</div>
-      <div class="rc70-legend">${Object.entries(R.legend).map(([a,n])=>`<span class="tg tg-${a}">${a}</span>${esc(n)}`).join(" ")}</div>
+      <div class="rc70-legend">${Object.entries(R.legend).map(([i,n])=>`<span class="em">${i}</span> ${esc(n)}`).join(" &nbsp;")}</div>
       <div class="rc70-sec">More or less than ${esc(R.prevName)}</div>` + R.cats.map(c=>
         `<div class="rc70-row"><span>${c.label}</span><b class="${c.now>c.was?"g":c.now<c.was?"r":"dim"}">${c.now} vs ${c.was} ${c.now>c.was?"↑":c.now<c.was?"↓":"="}</b></div>`).join("");
     if(R.climbs.length) h += `<div class="rc70-sec">📈 Getting stronger</div>` + R.climbs.slice(0,6).map(c=>
@@ -374,14 +413,17 @@ renderNotifSettings = function(){
     const box = document.createElement("div");
     box.innerHTML = `<div class="card rc70-set">
       <div class="card-head"><span class="card-title">💪 Workout recaps</span></div>
-      <div style="padding:0 16px 6px;font-size:12.5px;color:var(--ink3)">One a day at most: your streak, what went up, rest-day and missed-day nudges. Weekly goal: 4 active days (any workout or cardio counts).</div>
+      <div style="padding:0 16px 6px;font-size:12.5px;color:var(--ink3)">Morning game plan + evening recap: your streak, what went up, rest-day and missed-day nudges. Weekly goal: 4 active days (any workout or cardio counts).</div>
+      <div style="padding:4px 16px 2px;font-size:13px;font-weight:700">Every morning <span style="color:var(--ink3);font-weight:600">(today's workout + what to beat)</span></div>
+      <div class="chips" style="padding:2px 16px 6px">${opt("recapMorning",notif.recapMorning)}</div>
+      <div style="padding:0 16px 8px;font-size:12px;color:var(--ink3)">Arrives at ${hourPick("morningHour",notif.morningHour)}</div>
       <div style="padding:4px 16px 2px;font-size:13px;font-weight:700">Every evening <span style="color:var(--ink3);font-weight:600">(Sundays: your week)</span></div>
       <div class="chips" style="padding:2px 16px 6px">${opt("recapDay",notif.recapDay)}</div>
       <div style="padding:4px 16px 2px;font-size:13px;font-weight:700">Fridays: month so far</div>
       <div class="chips" style="padding:2px 16px 6px">${opt("recapMonth",notif.recapMonth)}</div>
       <div style="padding:0 16px 10px;font-size:12px;color:var(--ink3)">Arrives at ${hourPick("recapHour",notif.recapHour)}</div>
       <div class="wk-row"><button class="b b-ghost" onclick="openRecap('day')">Today</button><button class="b b-ghost" onclick="openRecap('week')">Week</button><button class="b b-ghost" onclick="openRecap('month')">Month</button></div>
-      ${notif.on?`<div class="wk-row" style="padding-top:0"><button class="b b-primary" onclick="recapNow('day')">Send me today's now</button><button class="b b-ghost" onclick="recapNow('month')">Send month</button></div>`:``}
+      ${notif.on?`<div class="wk-row" style="padding-top:0"><button class="b b-primary" onclick="recapNow('day')">Send me today's now</button><button class="b b-ghost" onclick="recapNow('morning')">Send morning</button></div>`:``}
     </div>`;
     const h2 = B.querySelector("h2"); const after = h2 && h2.nextElementSibling;
     (after||h2).after(box.firstElementChild);
