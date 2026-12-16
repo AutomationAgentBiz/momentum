@@ -119,16 +119,7 @@ function render(){
     <div class="md-week">${wk.map(x=>`<div class="md-day${x.on?" on":""}${x.d===today()?" now":""}"><b>${"MTWTFSS"[(new Date(x.d+"T12:00:00").getDay()+6)%7]}</b><span>${x.on?"🧠":x.future?"":"·"}</span></div>`).join("")}</div>
   </div>
 
-  <div class="card">
-    <div class="card-head"><span class="card-title">Your plan</span><span class="md-sub">${Math.min(prog,PER_LEVEL)} of ${PER_LEVEL} goal days to level up</span></div>
-    <div class="md-plan">${LEVELS.map(l=>`
-      <div class="md-step${l.n===m.level?" cur":l.n<m.level?" done":""}">
-        <div class="md-num">${l.n<m.level?"✓":l.n}</div>
-        <div><div class="md-name">${esc2(l.name)}${l.n===m.level?` <span class="md-pill">you're here</span>`:""}</div>
-        <div class="md-sub">${esc2(l.how)} ${l.n===m.level?esc2(l.ex):""}</div>
-        <div class="md-sub">Goal: ${l.goal} questions a day · ${PER_LEVEL} days to level up</div></div>
-      </div>`).join("")}</div>
-  </div>
+  ${roadmap(m, prog)}
 
   <div class="card">
     <div class="card-head"><span class="card-title">When you freeze</span></div>
@@ -145,6 +136,63 @@ function render(){
       const g = lv(s.level).goal, d = new Date(s.d+"T12:00:00");
       return `<div class="md-row" onclick="mindRow(${M().sessions.indexOf(s)})"><span>${d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</span><span>Level ${s.level}${s.feel?" · "+esc2(s.feel):""}</span><span>${s.q} q${+s.q>=g?" ⭐":""}</span></div>`;
     }).join("") || `<div class="md-sub" style="padding:4px 0 10px">Nothing logged yet.</div>`}</div>
+  </div>`;
+}
+
+/* ---------- game plan timeline ----------
+   Where you've been, where you are, and when you'll reach each level if you
+   keep training 5 days a week (Mon–Fri). Dates move as you log. */
+const AFTER = {name:"Keep it sharp", how:"Real conversations on new topics, 3 times a week.", goal:10};
+const DRILLS = {
+  1:["Answer in one line, fast","Start with the point — no “um” first"],
+  2:["Point, then “because” right away","Keep the reason to one sentence"],
+  3:["Point + because + “like the time…”","Use a real job, client or cleaner"],
+  4:["Claude pushes back — you hold your point","Handle 2–3 follow-ups without freezing"]
+};
+const fmt = d => new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+function trainDays(from, n){            // next n training days (Mon–Fri) starting at `from`
+  const out = []; let d = from;
+  while(out.length < n){ const w = new Date(d+"T12:00:00").getDay(); if(w!==0 && w!==6) out.push(d); d = addDays(d,1); }
+  return out;
+}
+function roadmap(m, prog){
+  const L = lv(m.level), doneToday = todayQ() >= L.goal;
+  let next = doneToday ? addDays(today(),1) : today();
+  const firstAt = n => { const s = m.sessions.filter(x=>x.level===n).map(x=>x.d).sort(); return s[0]; };
+  const lastAt  = n => { const s = m.sessions.filter(x=>x.level===n).map(x=>x.d).sort(); return s[s.length-1]; };
+  const rows = [], starts = {}; let end = null;
+  LEVELS.forEach(l=>{
+    let when, state, left = 0;
+    if(l.n < m.level){ state="done"; const f=firstAt(l.n), e=lastAt(l.n); when = f ? (f===e?`Done ${fmt(f)}`:`${fmt(f)} – ${fmt(e)} · done`) : "Done"; }
+    else {
+      left = l.n===m.level ? Math.max(1, PER_LEVEL - prog) : PER_LEVEL;
+      const ds = trainDays(next, left); next = addDays(ds[ds.length-1],1); end = ds[ds.length-1];
+      const start = l.n===m.level ? (firstAt(l.n) || ds[0]) : ds[0];
+      starts[l.n] = start; state = l.n===m.level ? "cur" : "next";
+      when = `${fmt(start)} – ${fmt(end)}`;
+    }
+    rows.push(`<div class="md-tl ${state}">
+      <div class="md-dot">${state==="done"?"✓":l.n}</div>
+      <div class="md-tlb">
+        <div class="md-when">${when}${state==="cur"?` <span class="md-pill">you're here</span>`:""}</div>
+        <div class="md-name">Level ${l.n} · ${esc2(l.name)}</div>
+        ${state==="done"?"":`<ul class="md-dr">${DRILLS[l.n].map(x=>`<li>${esc2(x)}</li>`).join("")}</ul>
+        <div class="md-sub">${l.goal} questions a day · ${PER_LEVEL} goal days${state==="cur"?` · ${Math.min(prog,PER_LEVEL)} done, ${Math.max(0,PER_LEVEL-prog)} to go`:""}</div>
+        ${state==="cur"?`<div class="md-ex">${esc2(l.ex)}</div>`:""}`}
+      </div></div>`);
+  });
+  const after = end ? addDays(end,1) : next;
+  rows.push(`<div class="md-tl next">
+      <div class="md-dot">∞</div>
+      <div class="md-tlb">
+        <div class="md-when">From ${fmt(trainDays(after,1)[0])} on</div>
+        <div class="md-name">${esc2(AFTER.name)}</div>
+        <div class="md-sub">${esc2(AFTER.how)} ${AFTER.goal} questions a session.</div>
+      </div></div>`);
+  return `<div class="card">
+    <div class="card-head"><span class="card-title">Your game plan</span><span class="md-sub">5 days a week</span></div>
+    <div class="md-sub" style="padding:0 16px 10px">${end?`At this pace: ${LEVELS.filter(l=>l.n>m.level).map(l=>`Level ${l.n} starts <b>${fmt(starts[l.n])}</b>`).join(", ")}${m.level<LEVELS.length?", and ":""}you finish the plan around <b>${fmt(end)}</b>. Miss a day and the dates slide.`:""}</div>
+    <div class="md-tls">${rows.join("")}</div>
   </div>`;
 }
 
