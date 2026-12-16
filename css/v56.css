@@ -437,3 +437,16 @@ body:has(#wkBody .rb67) #wkBody{padding-bottom:120px;}
 .md-q{font-size:13px;font-weight:800;margin:14px 0 6px;}
 #tabbar .tab[data-hub="mind"].on{color:#c4b5fd;}
 .md-row{cursor:pointer;}
+.md-tls{padding:0 16px 14px;}
+.md-tl{display:flex;gap:12px;position:relative;padding-bottom:16px;}
+.md-tl:not(:last-child)::before{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:#2c374a;}
+.md-tl.done:not(:last-child)::before{background:#7c5cf0;}
+.md-dot{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:#1e2734;color:var(--ink3);z-index:1;}
+.md-tl.done .md-dot{background:#3b2d6b;color:#c4b5fd;}
+.md-tl.cur .md-dot{background:linear-gradient(180deg,#a78bfa,#7c5cf0);color:#fff;box-shadow:0 0 0 4px rgba(124,92,240,.25);}
+.md-tlb{flex:1;min-width:0;}
+.md-when{font-size:12px;font-weight:700;color:#c4b5fd;}
+.md-tl.next .md-when{color:var(--ink3);}
+.md-tl.done .md-name{opacity:.65;}
+.md-dr{margin:4px 0 4px 18px;padding:0;font-size:13px;line-height:1.5;}
+.md-ex{font-size:12.5px;font-style:italic;color:#c4b5fd;margin-top:4px;}
