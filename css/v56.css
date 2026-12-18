@@ -450,3 +450,30 @@ body:has(#wkBody .rb67) #wkBody{padding-bottom:120px;}
 .md-tl.done .md-name{opacity:.65;}
 .md-dr{margin:4px 0 4px 18px;padding:0;font-size:13px;line-height:1.5;}
 .md-ex{font-size:12.5px;font-style:italic;color:#c4b5fd;margin-top:4px;}
+
+/* v75 — gym check-in */
+.gc{padding:14px 14px 12px;background:linear-gradient(180deg,#142a22,#101c18);border-color:#24503f;}
+.gc-top{display:flex;align-items:center;gap:12px;}
+.gc-shoe{font-size:28px;width:44px;height:44px;border-radius:12px;background:#1c3a2f;display:flex;align-items:center;justify-content:center;}
+.gc-t{font-size:16px;font-weight:800;}
+.gc-sub{font-size:12.5px;color:var(--ink3);margin-top:2px;}
+.gc-chain{font-size:20px;font-weight:900;text-align:center;line-height:1;}
+.gc-chain span{display:block;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);font-weight:800;margin-top:4px;}
+.gc-warn{margin-top:12px;padding:10px 12px;border-radius:12px;background:#3a2412;border:1px solid #7a4a1d;font-size:13.5px;line-height:1.35;}
+.gc-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;}
+.gc-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:14px;border:1px solid #2c3a4c;background:#182230;color:var(--ink);font-size:22px;cursor:pointer;font-family:inherit;}
+.gc-b b{font-size:13px;font-weight:800;text-transform:none;letter-spacing:0;}
+.gc-b.went{background:#16402f;border-color:#2f7a58;}
+.gc-b.shoes{background:#1a2f3f;border-color:#2f5f80;}
+.gc-b.miss{background:#2a1b1e;border-color:#5a2f36;color:#ff9a9a;}
+.gc-done{margin-top:12px;padding:12px;border-radius:12px;background:#163a2c;font-size:14px;font-weight:600;line-height:1.35;}
+.gc-done.miss{background:#2a1b1e;}
+.gc-chg{margin-top:6px;font-size:12px;color:var(--ink3);text-decoration:underline;cursor:pointer;text-align:right;}
+.gc-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;}
+.gc-d{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;background:#141c26;font-size:15px;min-height:46px;}
+.gc-d b{font-size:10px;color:var(--ink3);font-weight:800;}
+.gc-d.went{background:#16402f;} .gc-d.shoes{background:#1a2f3f;} .gc-d.missed{background:#2a1b1e;color:#ff8f8f;}
+.gc-d.now{outline:2px solid #3fbf86;}
+.gc-rem{margin-top:10px;font-size:12px;color:var(--ink3);}
+.gc-rem select{background:#141c26;color:var(--ink);border:1px solid #2c3a4c;border-radius:8px;padding:4px 6px;font-size:12px;}
+.gc-off{color:#ffb36b;}
