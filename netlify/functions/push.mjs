@@ -8193,6 +8193,270 @@ var getStore = (input, options) => {
   );
 };
 
+// recap-core
+/* recap-core — shared by the app (js/v70.js) and the server (notify + push).
+   Pure: takes the saved data, gives back the numbers and the notification text.
+   Never changes anything. */
+/* recap-core v2 — shared by the app (js/v70.js) and the server (notify + push).
+   Pure: reads the saved data, returns what the recap shows and what the
+   notification says. Never changes anything.
+   Built around: streaks, beating your last time, a weekly goal of 4 active
+   days (any workout or cardio counts), "never miss twice", fresh starts,
+   surprise badges, and you vs. your own last month. */
+function momentumRecap(blob, kind, today, opts){
+  opts = opts || {};
+  const GOAL = +opts.goal || 4;
+  const WK = blob.WK || [], H = blob.wkHist || {}, CARDIO = blob.cardio || [];
+  const wname = id => ((WK.find(w=>w && w.id===id)||{}).name) || id;
+  const ok = c => c && (+c.reps>0 || +c.sec>0);
+  const add = (d,n) => { const t = new Date(d+"T12:00:00Z"); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); };
+  const dow = d => new Date(d+"T12:00:00Z").getUTCDay();             // 0 Sun … 6 Sat
+  const monday = d => add(d, -((dow(d)+6)%7));
+  const between = (a,b) => Math.round((new Date(b+"T12:00:00Z") - new Date(a+"T12:00:00Z"))/864e5);
+  const short = s => String(s);
+
+  /* ---------- what happened ---------- */
+  const recs = [];
+  Object.keys(H).forEach(id => (H[id]||[]).forEach(r => {
+    const stray = id==="g-ua" && r && r.d==="2026-12-09" && r.partial!==false && (+r.logged||0)<=1;
+    if(r && r.d && !stray && (+r.logged>0 || +r.vol>0)) recs.push(Object.assign({id}, r));
+  }));
+  recs.sort((a,b)=>String(a.d).localeCompare(String(b.d)) || (+a.ut||0)-(+b.ut||0));
+  const cardio = CARDIO.filter(c=>c && c.d && (+c.mi>0 || +c.min>0));
+  const activeDays = new Set(recs.map(r=>r.d).concat(cardio.map(c=>c.d)));
+  const activeUpTo = d => [...activeDays].filter(x=>x<=d).sort();
+
+  function category(id){
+    const n = (wname(id)||"").toLowerCase();
+    if(/ab|core/.test(n) && !/arm/.test(n)) return "abs";
+    if(/leg|lower|squat/.test(n)) return "legs";
+    if(/stair|cardio|run|walk|bike|treadmill|climb/.test(n)) return "cardio";
+    return "upper";
+  }
+  const CAT = {upper:"💪 Arms & upper body", legs:"🦵 Leg days", abs:"🔥 Abs", cardio:"🏃 Cardio"};
+  const ICON = {upper:"💪", legs:"🦵", abs:"🔥", cardio:"🏃"};
+  function workoutsOn(d){
+    const rs = recs.filter(r=>r.d===d), cats = rs.map(r=>category(r.id));
+    const gym = cats.filter(c=>c==="upper"||c==="legs").length;
+    if(gym) return gym;
+    return (cats.length || cardio.some(c=>c.d===d)) ? 1 : 0;
+  }
+  /* each gym workout gets its own emoji so A and B days look different */
+  const WICON = [[/upper body a/i,"💪","Upper Body A"],[/upper body b/i,"🏋️","Upper Body B"],[/lower body a/i,"🦵","Lower Body A"],[/lower body b/i,"🦿","Lower Body B"]];
+  function iconOf(id){ const n = wname(id)||""; const m = WICON.find(w=>w[0].test(n)); return m ? m[1] : ICON[category(id)]; }
+  function labelOf(icon){ const m = WICON.find(w=>w[1]===icon); if(m) return m[2];
+    const k = Object.keys(ICON).find(c=>ICON[c]===icon); return {upper:"Upper body", legs:"Legs", abs:"Abs", cardio:"Cardio"}[k] || ""; }
+  const ORDER = ["💪","🏋️","🦵","🦿","🔥","🏃"];
+  function iconsOn(d){
+    const ic = recs.filter(r=>r.d===d).map(r=>iconOf(r.id));
+    if(cardio.some(c=>c.d===d)) ic.push(ICON.cardio);
+    return [...new Set(ic)].sort((a,b)=>(ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99);
+  }
+  function abbr(id){
+    const n = wname(id) || id;
+    const m = /^(Upper|Lower)\s+Body\s+([A-Z])/i.exec(n); if(m) return (m[1][0]+m[2]).toUpperCase();
+    if(category(id)==="abs") return "AB";
+    return n.replace(/[^A-Za-z ]/g,"").split(/\s+/).filter(Boolean).map(w=>w[0]).join("").slice(0,2).toUpperCase() || "W";
+  }
+
+  /* ---------- lifts ---------- */
+  function top(rec, move){
+    const sets = rec.rr && rec.rr[move];
+    if(sets){
+      const done = sets.filter(ok); if(!done.length) return null;
+      const wt = Math.max(...done.map(c=>+c.wt||0));
+      const reps = Math.max(...done.filter(c=>(+c.wt||0)===wt).map(c=>+c.reps||0));
+      return {wt, reps};
+    }
+    const e = rec.entries && rec.entries[move];
+    if(e && +e.reps>0) return {wt:+e.wt||0, reps:null};
+    return null;
+  }
+  const movesOf = rec => [...new Set(Object.keys(rec.rr||{}).concat(Object.keys(rec.entries||{})))].filter(m=>top(rec,m));
+  function lastBefore(move, d){
+    for(let k=recs.length-1;k>=0;k--){ const r = recs[k]; if(r.d>=d) continue; const t = top(r,move); if(t) return {r,t}; }
+    return null;
+  }
+  function bestBefore(move, d){
+    let b = null; recs.forEach(r=>{ if(r.d>=d) return; const t = top(r,move);
+      if(t && (!b || t.wt>b.wt)) b = t; }); return b;
+  }
+  function compare(now, was){
+    if(!was) return {res:"new"};
+    if(now.wt>was.wt) return {res:"better", how:`+${now.wt-was.wt} lb`};
+    if(now.wt<was.wt) return {res:"worse", how:`${now.wt-was.wt} lb`};
+    if(now.reps!=null && was.reps!=null && now.reps>was.reps) return {res:"better", how:`+${now.reps-was.reps} reps`};
+    if(now.reps!=null && was.reps!=null && now.reps<was.reps) return {res:"worse", how:`${now.reps-was.reps} reps`};
+    return {res:"same"};
+  }
+  const line = t => t ? (t.reps!=null ? (t.wt ? `${t.reps} × ${t.wt} lb` : `${t.reps} reps`) : (t.wt ? `${t.wt} lb` : "done")) : "—";
+
+  /* ---------- streaks, week, pace ---------- */
+  function streakOn(d){
+    let n = 0, x = d; if(!activeDays.has(x)) return 0;
+    while(activeDays.has(x)){ n++; x = add(x,-1); } return n;
+  }
+  function bestStreakIn(from, to){
+    let best = 0; for(let x = from; x<=to; x = add(x,1)) best = Math.max(best, streakOn(x)); return best;
+  }
+  function weekCount(d){ const m = monday(d); return [...activeDays].filter(x=>x>=m && x<=d).length; }
+  const last = activeUpTo(today).filter(x=>x<=today);
+  const lastActive = last.length ? last[last.length-1] : null;
+  const daysOff = lastActive ? between(lastActive, today) : 99;      // 0 = active today
+  const wk = weekCount(today), dayOfWeek = (dow(today)+6)%7 + 1;       // Mon=1 … Sun=7
+  const onPace = wk >= Math.floor(GOAL*dayOfWeek/7);
+
+  /* ---------- what's next ---------- */
+  function nextWorkout(){
+    const gym = ["g-ua","g-la","g-ub","g-lb"].filter(id=>WK.some(w=>w && w.id===id));
+    const lastGym = [...recs].reverse().find(r=>gym.includes(r.id));
+    const id = gym.length ? gym[lastGym ? (gym.indexOf(lastGym.id)+1)%gym.length : 0] : (recs.length ? recs[recs.length-1].id : null);
+    if(!id) return null;
+    const prev = [...recs].reverse().find(r=>r.id===id);
+    let beat = null;
+    if(prev){ const m = movesOf(prev).map(x=>({m:x, t:top(prev,x)})).filter(x=>x.t && x.t.wt).sort((a,b)=>b.t.wt-a.t.wt)[0];
+      if(m) beat = {move:short(m.m), wt:m.t.wt, target:m.t.wt+5}; }
+    return {id, name:wname(id), beat};
+  }
+
+  /* ---------- badges ---------- */
+  function badgesAt(d){
+    const m0 = d.slice(0,8)+"01";
+    const inMonth = recs.filter(r=>r.d>=m0 && r.d<=d);
+    const monthDays = [...activeDays].filter(x=>x>=m0 && x<=d).length;
+    let prs = 0; inMonth.forEach(r=>movesOf(r).forEach(mv=>{ const t = top(r,mv), b = bestBefore(mv, r.d); if(b && t.wt>b.wt) prs++; }));
+    const gymIds = ["g-ua","g-la","g-ub","g-lb"].filter(id=>WK.some(w=>w && w.id===id));
+    const gymDone = gymIds.filter(id=>inMonth.some(r=>r.id===id)).length;
+    const cardioDays = new Set(cardio.filter(c=>c.d>=m0 && c.d<=d).map(c=>c.d)
+      .concat(inMonth.filter(r=>category(r.id)==="cardio").map(r=>r.d))).size;
+    const bs = bestStreakIn(m0, d);
+    let goalWeeks = 0; for(let x = monday(m0); x<=d; x = add(x,7)){ const end = add(x,6); if(end<=d && weekCount(end)>=GOAL) goalWeeks++; else if(end>d && weekCount(d)>=GOAL) goalWeeks++; }
+    return [
+      {id:"s3",  icon:"🔥", name:"3-day streak",            have:Math.min(bs,3),  need:3},
+      {id:"s5",  icon:"🔥", name:"5-day streak",            have:Math.min(bs,5),  need:5},
+      {id:"wk",  icon:"🎯", name:`Hit ${GOAL} in a week`,   have:Math.min(goalWeeks,1), need:1},
+      {id:"pr5", icon:"🏆", name:"5 new personal bests",    have:Math.min(prs,5), need:5},
+      {id:"all", icon:"📅", name:"Every gym workout once",  have:gymDone, need:gymIds.length||4},
+      {id:"c4",  icon:"🏃", name:"4 cardio days",           have:Math.min(cardioDays,4), need:4},
+      {id:"d12", icon:"⭐", name:"12 active days",          have:Math.min(monthDays,12), need:12}
+    ].map(b=>Object.assign(b,{done:b.have>=b.need}));
+  }
+  const badgesNow = badgesAt(today);
+  const badgesBefore = today.slice(8,10)==="01" ? [] : badgesAt(add(today,-1));
+  const newBadges = badgesNow.filter(b=>b.done && !(badgesBefore.find(x=>x.id===b.id)||{}).done);
+  const close = badgesNow.filter(b=>!b.done && b.have>0).sort((a,b)=>(b.have/b.need)-(a.have/a.need)).slice(0,3);
+
+  const plural = (n,w) => `${n} ${w}${n===1?"":"s"}`;
+  const nxt = nextWorkout();
+  const nextLine = nxt ? `Tomorrow: ${nxt.name}${nxt.beat?` — beat ${nxt.beat.wt} lb on ${nxt.beat.move}`:""}.` : "";
+
+  /* ================= DAY ================= */
+  if(kind==="day"){
+    const list = recs.filter(r=>r.d===today);
+    const cardioToday = cardio.filter(c=>c.d===today);
+    const st = streakOn(today);
+    const best = bestStreakIn(today.slice(0,8)+"01", today);
+    const score = {better:0, same:0, worse:0, new:0};
+    const moves = [];
+    list.forEach(r=>movesOf(r).forEach(m=>{
+      const now = top(r,m), was = (lastBefore(m,r.d)||{}).t || null, c = compare(now, was);
+      const b = bestBefore(m, r.d), pr = !!(b && now.wt>b.wt);
+      score[c.res]++; moves.push({move:short(m), workout:wname(r.id), now:line(now), was:was?line(was):null, res:c.res, how:c.how, pr});
+    }));
+    const names = [...new Set(list.map(r=>wname(r.id)).concat(cardioToday.map(c=>c.type||"Cardio")))];
+    const scored = score.better+score.same+score.worse;
+    let title, body, mood;
+    if(names.length){
+      mood = "done";
+      const label = names.length===1 ? names[0] : names.slice(0,2).join(" + ");
+      const short1 = /lower|leg/i.test(label) ? "Leg day" : /upper/i.test(label) ? "Upper body day" : label;
+      title = st>=2 ? `✅ ${short1} done — 🔥 ${st} days in a row!`
+            : `✅ ${short1} done — Day 1, fresh start 🔥`;
+      const top1 = moves.filter(m=>m.res==="better").sort((a,b)=>(b.pr-a.pr))[0];
+      const bits = [];
+      if(newBadges.length){ title += " 🏅"; bits.push(`New badge: ${newBadges[0].icon} ${newBadges[0].name}`); }
+      if(scored) bits.push(`You beat last time on ${score.better} of ${scored} moves`);
+      if(top1) bits.push(`${top1.move} ${top1.how}${top1.pr?" (new best 🏆)":""}`);
+      bits.push(wk>=GOAL ? `Week goal hit: ${wk} of ${GOAL} 🎯` : `${wk} of ${GOAL} this week`);
+      body = bits.join(". ") + ".";
+    } else if(daysOff<=1 && onPace){
+      mood = "rest";
+      title = `😌 Rest day — earned it`;
+      body = `${wk} of ${GOAL} this week, right on pace. ${nextLine}`;
+    } else if(daysOff===2 || (daysOff===1 && !onPace)){
+      mood = "nudge";
+      title = `Never miss twice 💪`;
+      body = `${wk} of ${GOAL} this week. ${nextLine} Even 30 minutes on the treadmill counts.`;
+    } else if(daysOff>=3 && daysOff<=4){
+      mood = "nudge";
+      const prevStreak = lastActive ? streakOn(lastActive) : 0;
+      title = `⏳ It's been ${daysOff} days since your last workout`;
+      body = `${prevStreak>1?`Your streak was ${prevStreak} — come take it back. `:""}${nextLine} Even a 30-minute walk counts.`;
+    } else {
+      mood = "fresh";
+      title = `Fresh start tomorrow 🌅`;
+      body = `No guilt — just show up. Any workout counts, even 30 minutes on the treadmill. ${nextLine}`;
+    }
+    return {kind:"day", today, mood, title, body:body.replace(/\s+/g," ").trim().slice(0,190), url:"/#recap-day",
+      names, streak:st, alive:(!st ? streakOn(add(today,-1)) : 0), bestStreak:best, week:wk, goal:GOAL, onPace, daysOff, score, moves, next:nxt,
+      newBadges, close, cardio:cardioToday.map(c=>({type:c.type, mi:c.mi, min:c.min}))};
+  }
+
+  /* ================= WEEK (Sundays) ================= */
+  if(kind==="week"){
+    const m = monday(today), days = [];
+    for(let k=0;k<7;k++){ const d = add(m,k); days.push({d, on:activeDays.has(d), tags:iconsOn(d)}); }
+    const prevWk = weekCount(add(m,-1));
+    const title = wk>=GOAL ? `🎯 Week goal hit: ${wk} of ${GOAL}!` : `Week done: ${wk} of ${GOAL}`;
+    const body = (wk>=GOAL ? `That's a win. ` : wk ? `Every one counted. ` : `New week tomorrow — fresh start. `)
+      + (prevWk ? `Last week: ${prevWk}. ` : ``)
+      + (close[0] ? `Close to a badge: ${close[0].icon} ${close[0].name} (${close[0].have}/${close[0].need}).` : ``);
+    return {kind:"week", today, title, body:body.trim().slice(0,190), url:"/#recap-week", week:wk, goal:GOAL, prevWeek:prevWk, days, close, badges:badgesNow, next:nxt};
+  }
+
+  /* ================= MONTH so far ================= */
+  const m0 = today.slice(0,8)+"01";
+  const pStart = (()=>{ const t = new Date(m0+"T12:00:00Z"); t.setUTCMonth(t.getUTCMonth()-1); return t.toISOString().slice(0,10); })();
+  const pEnd = add(pStart, (+today.slice(8,10))-1);
+  const inM = recs.filter(r=>r.d>=m0 && r.d<=today), inP = recs.filter(r=>r.d>=pStart && r.d<=pEnd);
+  const cM = cardio.filter(c=>c.d>=m0 && c.d<=today), cP = cardio.filter(c=>c.d>=pStart && c.d<=pEnd);
+  const count = (list, cl) => { const o = {upper:0, legs:0, abs:0, cardio:0};
+    list.forEach(r=>o[category(r.id)]++); o.cardio += new Set(cl.map(c=>c.d)).size; return o; };
+  const now = count(inM, cM), was = count(inP, cP);
+  const dIn = (a,b) => [...activeDays].filter(x=>x>=a && x<=b);
+  const dayCount = dIn(m0,today).length, dayCountP = dIn(pStart,pEnd).length;
+  const workouts = dIn(m0,today).reduce((t,d)=>t+workoutsOn(d),0), workoutsP = dIn(pStart,pEnd).reduce((t,d)=>t+workoutsOn(d),0);
+  const climb = {};
+  inM.forEach(r=>movesOf(r).forEach(m=>{ const x = top(r,m); if(!x.wt) return;
+    if(!climb[m]){ const p = lastBefore(m, r.d); climb[m] = {first:p ? p.t.wt : x.wt, last:x.wt}; } else climb[m].last = x.wt; }));
+  const climbs = Object.entries(climb).map(([m,v])=>({move:short(m), from:v.first, to:v.last, d:v.last-v.first})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  const days = {}; dIn(m0,today).forEach(d=>days[d] = iconsOn(d));
+  const legend = {}; ORDER.concat(Object.values(days).flat()).forEach(i=>{ if(Object.values(days).flat().includes(i)) legend[i] = labelOf(i); });
+  const monthName = new Date(today+"T12:00:00Z").toLocaleString("en-US",{month:"long", timeZone:"UTC"});
+  const prevName = new Date(pStart+"T12:00:00Z").toLocaleString("en-US",{month:"long", timeZone:"UTC"});
+  const ahead = dayCount - dayCountP;
+  const title = `📅 ${monthName}: ${plural(dayCount,"day")} at the gym, ${plural(workouts,"workout")}` + (dayCountP||dayCount ? (ahead>0 ? ` — ahead of ${prevName} 🚀` : ahead===0 ? ` — even with ${prevName}` : ``) : ``);
+  const behind = Object.keys(now).filter(k=>now[k]<was[k]).sort((a,b)=>(was[b]-now[b])-(was[a]-now[a]))[0];
+  const bits = [];
+  if(climbs[0]) bits.push(`${climbs[0].move} ${climbs[0].from} → ${climbs[0].to} lb`);
+  if(ahead<0) bits.push(`${-ahead} behind ${prevName} at this point — plenty of month left`);
+  if(behind) bits.push(`${CAT[behind].replace(/^\S+\s/,"")} is behind (${now[behind]} vs ${was[behind]})`);
+  if(newBadges[0]) bits.push(`New badge: ${newBadges[0].icon} ${newBadges[0].name}`);
+  return {kind:"month", today, monthName, prevName, title, body:((bits.join(". ")||"Every workout counts")+". Tap to see your month.").slice(0,190), url:"/#recap-month",
+    workouts, workoutsP, dayCount, dayCountP, ahead, days, legend, cats:Object.keys(CAT).map(k=>({k, label:CAT[k], now:now[k], was:was[k]})),
+    climbs, badges:badgesNow, newBadges, close, streak:streakOn(today), week:wk, goal:GOAL};
+}
+
+
+async function recapFor(room, kind, tzOffset, today, goal){
+  const sstore = getStore({ name: "momentum-sync", consistency: "strong" });
+  const saved = await sstore.get(room, { type: "json" });
+  if(!saved || !saved.blob) return null;
+  let blob; try{ blob = JSON.parse(saved.blob); }catch(e){ return null; }
+  const day = today || new Date(Date.now() + (+tzOffset||0)*3600e3).toISOString().slice(0,10);
+  return momentumRecap(blob, kind, day, {goal: +goal || 4});
+}
+
 // push-source.mjs
 var import_web_push = __toESM(require_src2(), 1);
 var CORS = {
@@ -8274,6 +8538,14 @@ var push_source_default = async (req) => {
     });
     if (!r.total) return json({ ok: false, error: "No devices are signed up for notifications yet." });
     return json({ ok: true, ...r });
+  }
+  if (act === "recap") {
+    const prefs = await store.get("prefs:" + room, { type: "json" }) || {};
+    const R = await recapFor(room, ["day","week","month"].includes(body.kind) ? body.kind : "day", prefs.tzOffsetHours, body.today, body.goal || prefs.goal);
+    if (!R) return json({ ok: false, error: "No synced data found for this code yet." });
+    const r = await pushTo(store, room, { title: R.title, body: R.body, url: R.url, tag: "recap-" + R.kind });
+    if (!r.total) return json({ ok: false, error: "No devices are signed up for notifications yet." });
+    return json({ ok: true, ...r, title: R.title, body: R.body });
   }
   if (act === "prefs") {
     if (body.prefs) await store.setJSON("prefs:" + room, body.prefs);
